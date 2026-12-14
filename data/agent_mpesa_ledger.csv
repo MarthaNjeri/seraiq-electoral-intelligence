@@ -1,0 +1,11 @@
+Ward,RegistrationCentre,StreamCode,AssignedAgentName,AgentMpesaPhone,FacilitationKES,CheckInStatus,PayoutStatus
+Bibirioni,ST. JOHN BOSCO PRIMARY SCHOOL,001-S01,Kamau Njoroge,0712***101,2500,Checked In (05:42 AM),Approved for M-Pesa
+Bibirioni,ST. JOHN BOSCO PRIMARY SCHOOL,001-S02,Wanjiku Mwangi,0722***204,2500,Checked In (05:48 AM),Approved for M-Pesa
+Limuru Central,LIMURU PRIMARY SCHOOL,009-S01,Peter Karanja,0701***309,2500,Checked In (05:35 AM),Approved for M-Pesa
+Limuru Central,LIMURU PRIMARY SCHOOL,009-S02,Grace Nyambura,0714***412,2500,No-Show (06:30 AM),Blocked — Ghost Risk
+Limuru Central,KAMIRITHU POLYTECHNIC,010-S01,Samuel Gitau,0725***518,2500,Checked In (05:51 AM),Approved for M-Pesa
+Ndeiya,THIGIO PRIMARY SCHOOL,020-S01,Mary Wambui,0718***622,2500,Checked In (05:40 AM),Approved for M-Pesa
+Ndeiya,NDEIYA PRIMARY SCHOOL,021-S01,Joseph Kimani,0729***733,2500,Pending Check-In,Hold (Unverified)
+Limuru East,KIRATHIMO SOCIAL HALL,033-S01,Esther Njeri,0711***844,2500,Checked In (05:38 AM),Approved for M-Pesa
+Limuru East,ST MONICAH CATHOLIC CHURCH,034-S01,David Wainaina,0720***955,2500,No-Show (06:30 AM),Blocked — Ghost Risk
+Ngecha Tigoni,NGECHA PRIMARY SCHOOL,042-S01,Hannah Muthoni,0715***066,2500,Checked In (05:46 AM),Approved for M-Pesa
