@@ -1,0 +1,28 @@
+{
+  "name": "SeraIQ Obsidian",
+  "dataColors": ["#38bdf8", "#4ade80", "#fbbf24", "#a78bfa", "#fb7185", "#2dd4bf"],
+  "background": "#0e1117",
+  "foreground": "#f8fafc",
+  "tableAccent": "#4ade80",
+  "textClasses": {
+    "callout": { "fontSize": 26, "fontFace": "Segoe UI Bold", "color": "#f8fafc" },
+    "title": { "fontSize": 13, "fontFace": "Segoe UI Semibold", "color": "#f8fafc" },
+    "header": { "fontSize": 11, "fontFace": "Segoe UI Semibold", "color": "#94a3b8" },
+    "label": { "fontSize": 10, "fontFace": "Segoe UI", "color": "#cbd5e1" }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [{ "color": { "solid": { "color": "#151828" } }, "transparency": 0 }],
+        "border": [{ "show": true, "color": { "solid": { "color": "#262b42" } }, "radius": 12 }],
+        "dropShadow": [{ "show": false }]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [{ "color": { "solid": { "color": "#0e1117" } }, "transparency": 0 }],
+        "outspace": [{ "color": { "solid": { "color": "#0e1117" } }, "transparency": 0 }]
+      }
+    }
+  }
+}

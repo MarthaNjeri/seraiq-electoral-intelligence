@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 .streamlit/secrets.toml
 .env
+
+.streamlit/secrets.toml
+*.pbix
+data/*.pdf

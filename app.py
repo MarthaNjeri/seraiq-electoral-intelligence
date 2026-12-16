@@ -1,4 +1,6 @@
+import os
 from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -43,6 +45,34 @@ def load_centres() -> pd.DataFrame:
         from fetch_iebc_limuru import build_datasets
         build_datasets()
     return pd.read_csv(path)
+
+
+def get_configured_powerbi_url() -> str:
+    """Read Power BI embed URL from Streamlit secrets or environment variables."""
+    try:
+        secret_url = st.secrets.get("POWERBI_EMBED_URL", "")
+        if secret_url:
+            return str(secret_url).strip()
+    except Exception:
+        pass
+    return os.getenv("POWERBI_EMBED_URL", "").strip()
+
+
+def build_powerbi_embed_url(raw_url: str, hide_filter_pane: bool = True, show_page_tabs: bool = True) -> str:
+    """Append Power BI query parameters safely without breaking existing ?r= tokens."""
+    parsed = urlparse(raw_url.strip())
+    query_params = dict(parse_qsl(parsed.query, keep_blank_values=True))
+    query_params["filterPaneEnabled"] = "false" if hide_filter_pane else "true"
+    query_params["navContentPaneEnabled"] = "true" if show_page_tabs else "false"
+    return urlunparse(parsed._replace(query=urlencode(query_params)))
+
+
+def render_iframe_box(src: str, height: int = 820) -> None:
+    """Render iframe using st.iframe (Streamlit >= 1.56) with legacy fallback."""
+    if hasattr(st, "iframe"):
+        st.iframe(src, height=height, alt="SeraIQ Power BI Executive Dashboard")
+    else:
+        st.components.v1.iframe(src, height=height, scrolling=False)
 
 
 def render_atlas_tab(wards_df: pd.DataFrame):
@@ -165,7 +195,6 @@ def render_centres_tab(centres_df: pd.DataFrame):
         hide_index=True,
     )
 
-    # Expand centres into individual stream rows (1..N) for instant Agent Roster export
     stream_rows = []
     for _, r in filtered.iterrows():
         for s_idx in range(1, int(r["PollingStreams2022"]) + 1):
@@ -201,7 +230,6 @@ def render_agent_mpesa_tab(centres_df: pd.DataFrame):
 
     ledger_path = DATA_DIR / "agent_mpesa_ledger.csv"
     if not ledger_path.exists():
-        # Seed a realistic 10-stream Limuru sample ledger for immediate demo
         sample = pd.DataFrame([
             ("Bibirioni", "ST. JOHN BOSCO PRIMARY SCHOOL", "001-S01", "Kamau Njoroge", "0712***101", 2500, "Checked In (05:42 AM)", "Approved for M-Pesa"),
             ("Bibirioni", "ST. JOHN BOSCO PRIMARY SCHOOL", "001-S02", "Wanjiku Mwangi", "0722***204", 2500, "Checked In (05:48 AM)", "Approved for M-Pesa"),
@@ -271,6 +299,73 @@ def render_agent_mpesa_tab(centres_df: pd.DataFrame):
     )
 
 
+def render_powerbi_tab():
+    st.subheader("📈 SeraIQ Power BI Executive Report (`seraiq-electoral-intelligence.pbix`)")
+    st.caption(
+        "Interactive 3-page Microsoft Fabric / Power BI canvas synchronized with the Limuru IEBC register, "
+        "What-If turnout sliders, and M-Pesa agent reconciliation ledger."
+    )
+
+    configured_url = get_configured_powerbi_url()
+
+    ctrl1, ctrl2, ctrl3 = st.columns([1.2, 1.2, 1.6])
+    frame_height = ctrl1.slider("Viewport Height (px)", 650, 1050, 820, step=10)
+    hide_filters = ctrl2.toggle("Hide Power BI Filter Pane", value=True)
+    show_nav = ctrl3.toggle("Show Power BI Page Tabs (3 Pages)", value=True)
+
+    active_url = configured_url
+    if not active_url:
+        with st.container(border=True):
+            st.info(
+                "No `POWERBI_EMBED_URL` found in `.streamlit/secrets.toml` yet. "
+                "Paste your Power BI **Publish to web** link below to preview it live, or save it in "
+                "`.streamlit/secrets.toml` for permanent deployment."
+            )
+            pasted_url = st.text_input(
+                "Power BI Publish-to-Web URL",
+                placeholder="https://app.fabric.microsoft.com/view?r=...",
+                key="pbi_preview_url_input",
+            )
+            if pasted_url.strip():
+                active_url = pasted_url.strip()
+
+    if active_url:
+        parsed_check = urlparse(active_url)
+        if parsed_check.scheme == "https" and (
+            parsed_check.netloc.endswith("powerbi.com") or parsed_check.netloc.endswith("fabric.microsoft.com")
+        ):
+            final_src = build_powerbi_embed_url(
+                active_url,
+                hide_filter_pane=hide_filters,
+                show_page_tabs=show_nav,
+            )
+            with st.container(border=True):
+                render_iframe_box(final_src, height=frame_height)
+
+            b1, b2 = st.columns([1.5, 2.5])
+            b1.link_button("↗️ Open Full-Screen in Power BI", final_src, use_container_width=True)
+            b2.caption(
+                "Compliance Notice: Only publish aggregated public IEBC/KNBS datasets to public web links. "
+                "Keep private client agent phone numbers in isolated offline PDFs under the Kenya Data Protection Act (2019)."
+            )
+        else:
+            st.error("Please enter a valid HTTPS Power BI Service URL (`app.powerbi.com` or `app.fabric.microsoft.com`).")
+
+    # Optional 24-Hour Executive Strategy Pack PDF download if exported from Power BI Desktop
+    pdf_candidates = [
+        BASE_DIR / "seraiq-electoral-intelligence.pdf",
+        DATA_DIR / "seraiq-electoral-intelligence.pdf",
+    ]
+    exported_pdf = next((p for p in pdf_candidates if p.exists()), None)
+    if exported_pdf is not None:
+        st.download_button(
+            "⬇️ Download 3-Page Power BI Executive Strategy Brief (PDF)",
+            data=exported_pdf.read_bytes(),
+            file_name="SeraIQ_Limuru_2027_Executive_Brief.pdf",
+            mime="application/pdf",
+        )
+
+
 def main():
     st.markdown(f"""
         <div style="background:#151828;border:1px solid #262b42;border-radius:16px;padding:18px 22px;margin-bottom:16px;">
@@ -284,10 +379,11 @@ def main():
     wards_df = load_wards()
     centres_df = load_centres()
 
-    t1, t2, t3 = st.tabs([
+    t1, t2, t3, t4 = st.tabs([
         "📊 1. Ward Intelligence & Path-to-Victory",
         "🏫 2. 52 Centres & 159 Streams Drilldown",
         "📱 3. Field Agent & M-Pesa Reconciliation",
+        "📈 4. Power BI Executive View",
     ])
 
     with t1:
@@ -296,6 +392,8 @@ def main():
         render_centres_tab(centres_df)
     with t3:
         render_agent_mpesa_tab(centres_df)
+    with t4:
+        render_powerbi_tab()
 
 
 if __name__ == "__main__":
